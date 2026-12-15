@@ -1,7 +1,7 @@
-package dev.indiedev.delivery.consumer.controller;
+package dev.indiedev.delivery.producer.controller;
 
-import dev.indiedev.delivery.consumer.dto.LocationEvent;
-import dev.indiedev.delivery.consumer.service.LocationProducerService;
+import dev.indiedev.delivery.producer.dto.LocationEvent;
+import dev.indiedev.delivery.producer.service.LocationProducerService;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.web.bind.annotation.*;
 

@@ -1,6 +1,6 @@
-package dev.indiedev.delivery.consumer.service;
+package dev.indiedev.delivery.producer.service;
 
-import dev.indiedev.delivery.consumer.dto.LocationEvent;
+import dev.indiedev.delivery.producer.dto.LocationEvent;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
