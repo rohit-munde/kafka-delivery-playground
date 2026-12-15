@@ -23,7 +23,7 @@ import "@fontsource-variable/geist";
 import "./style.css";
 import { groups, lengthKm, useSimulation } from "./simulation";
 import React from "react";
-import { publishLocation } from "./api";
+import { createPayload, publishLocation } from "./api";
 
 const clock = (time: number) => new Date(time).toTimeString().slice(0, 8);
 const route = [
@@ -140,9 +140,9 @@ function App() {
   const history = visible.slice(-50).reverse();
   const average = analytics
     ? visible
-        .slice(0, analytics.offset + 1)
-        .reduce((sum, e) => sum + e.speed, 0) /
-      (analytics.offset + 1)
+      .slice(0, analytics.offset + 1)
+      .reduce((sum, e) => sum + e.speed, 0) /
+    (analytics.offset + 1)
     : 0;
 
   const [publishedCount, setPublishedCount] = React.useState(0);
@@ -150,17 +150,16 @@ function App() {
   const nextEvent = state.events[publishedCount];
 
   useEffect(() => {
-    if (!nextEvent)
-      {
-         return;
-      }
+    if (!nextEvent) {
+      return;
+    }
 
     publishLocation(nextEvent)
       .then(() => {
         setPublishedCount((count) => count + 1);
       })
       .catch((error: unknown) => {
-       setPublishedError(error.message);
+        setPublishedError(error.message);
       });
   }, [nextEvent, publishedCount, state.events.length]);
 
@@ -171,6 +170,7 @@ function App() {
     setPublishedCount(0);
     setPublishedError("");
   }
+
   return (
     <>
       <header>
@@ -178,7 +178,7 @@ function App() {
           <PackageOpen />
           Delivery Playground
         </h1>
-        <strong>Order #1042</strong>
+        <strong>Order #{state.orderId}</strong>
         <strong className="green">
           <i className="dot" />
           {replay
@@ -203,11 +203,17 @@ function App() {
           <History />
           {replay ? "Exit replay" : "Replay events"}
         </button>
-        <button onClick={clear}>
+        <button disabled={!!nextEvent && !publishedError} onClick={clear}>
           <RotateCcw />
           Reset
         </button>
       </header>
+      {publishedError && (
+        <div role="alert">
+          Publishing stopped: {publishedError}
+          <button onClick={() => setPublishedError("")}>Retry</button>
+        </div>
+      )}
       <main>
         <section>
           <h2>Delivery partner</h2>
@@ -227,7 +233,7 @@ function App() {
             }
           >
             <div className="name">
-              <Bike /> Aarav · Rider 07
+              <Bike /> Aarav · Rider {state.riderId}
             </div>
             <div className="controls">
               <label>
@@ -274,7 +280,7 @@ function App() {
             </div>
             <button
               className="primary"
-              disabled={!!replay}
+              disabled={!!replay || (finished && !!nextEvent)}
               onClick={
                 finished
                   ? clear
@@ -350,23 +356,13 @@ function App() {
                     >
                       <ChevronRight />
                       {clock(e.time)}
-                      <span>Rider 07</span>
+                      <span>Rider {e.riderId}</span>
                       <span>0</span>
                       <span>{e.offset}</span>
                       <span className="green">{"{ }"}</span>
                     </button>
                     {expanded && (
-                      <code>
-                        {JSON.stringify({
-                          ...(e.type !== "LOCATION_UPDATED" && {
-                            eventType: e.type,
-                            orderId: "1042",
-                          }),
-                          riderId: "07",
-                          lat: e.lat,
-                          lng: e.lng,
-                        })}
-                      </code>
+                      <code>{JSON.stringify(createPayload(e))}</code>
                     )}
                   </div>
                 );
@@ -374,7 +370,7 @@ function App() {
             </div>
           </div>
           <div className="box groups">
-            <h3>Consumer groups</h3>
+            <h3>Consumer groups (simulated)</h3>
             <div className="group labels">
               <span>Group</span>
               <span>Committed</span>
@@ -409,8 +405,8 @@ function App() {
                   ? "Rider outside"
                   : tracking
                     ? "Arriving in " +
-                      Math.ceil((remaining * 60) / tracking.speed) +
-                      " min"
+                    Math.ceil((remaining * 60) / tracking.speed) +
+                    " min"
                     : "Preparing order"
             }
             subtitle={remaining.toFixed(1) + " km remaining"}
@@ -437,7 +433,7 @@ function App() {
                 <small>
                   <img src="/rider.jpg" alt="" />
                   {contact
-                    ? "Rider 07 · Aarav"
+                    ? `Rider ${state.riderId} · Aarav`
                     : delivered
                       ? "Order delivered"
                       : tracking

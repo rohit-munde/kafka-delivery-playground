@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 export const groups = ["Tracking", "Notifications", "Analytics"] as const;
 export type Group = (typeof groups)[number];
 export type Event = {
+  orderId: string;
+  riderId: string;
   type: "ORDER_PICKED_UP" | "LOCATION_UPDATED" | "ORDER_DELIVERED";
   offset: number;
   time: number;
@@ -14,6 +16,7 @@ export type Event = {
 export const lengthKm = 8;
 
 function location(
+  delivery: Pick<Event, "orderId" | "riderId">,
   offset: number,
   time: number,
   distance: number,
@@ -22,6 +25,8 @@ function location(
 ): Event {
   const fraction = distance / lengthKm;
   return {
+    orderId: delivery.orderId,
+    riderId: delivery.riderId,
     type,
     offset,
     time,
@@ -35,6 +40,10 @@ function location(
 function initial() {
   const events: Event[] = [];
   return {
+    orderId: crypto.randomUUID().slice(0, 8),
+    riderId:
+      new URLSearchParams(window.location.search).get("riderId")?.trim() ||
+      "05",
     events,
     running: false,
     speed: 24,
@@ -55,6 +64,7 @@ function publish(
   type: Event["type"],
 ) {
   const next = location(
+    old,
     old.events.length,
     Date.now(),
     distance,
